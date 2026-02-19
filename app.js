@@ -1,223 +1,332 @@
-// ==========================
-// RECIPE DATA
-// ==========================
-const recipes = [
-  { id: 1, title: "Spaghetti Carbonara", time: 25, difficulty: "easy", description: "Classic Italian pasta with eggs and cheese.", category: "pasta" },
-  { id: 2, title: "Chicken Curry", time: 60, difficulty: "medium", description: "Spicy and flavorful Indian curry.", category: "curry" },
-  { id: 3, title: "Beef Wellington", time: 120, difficulty: "hard", description: "Tender beef wrapped in pastry.", category: "meat" },
-  { id: 4, title: "Greek Salad", time: 15, difficulty: "easy", description: "Fresh salad with feta and olives.", category: "salad" },
-  { id: 5, title: "Ramen", time: 90, difficulty: "hard", description: "Japanese noodle soup with rich broth.", category: "soup" },
-  { id: 6, title: "Pancakes", time: 20, difficulty: "easy", description: "Fluffy breakfast pancakes.", category: "breakfast" },
-  { id: 7, title: "Butter Chicken", time: 70, difficulty: "medium", description: "Creamy tomato-based chicken curry.", category: "curry" },
-  { id: 8, title: "Chocolate Soufflé", time: 80, difficulty: "hard", description: "Light and airy chocolate dessert.", category: "dessert" }
-];
+const RecipeApp = (() => {
+  'use strict';
 
+  // ============================================
+  // DATA
+  // ============================================
+  const recipes = [
+    {
+      id: 1,
+      title: "Spaghetti Carbonara",
+      time: 25,
+      difficulty: "easy",
+      description: "Classic Italian pasta with eggs and cheese.",
+      category: "pasta",
+      ingredients: ["spaghetti", "eggs", "cheese", "pepper"],
+      steps: ["Boil pasta", "Mix eggs & cheese", "Combine"]
+    },
+    {
+      id: 2,
+      title: "Chicken Curry",
+      time: 60,
+      difficulty: "medium",
+      description: "Spicy Indian curry.",
+      category: "curry",
+      ingredients: ["chicken", "onion", "tomato", "spices"],
+      steps: ["Cook onion", "Add chicken", "Simmer"]
+    },
+    {
+      id: 3,
+      title: "Beef Wellington",
+      time: 120,
+      difficulty: "hard",
+      description: "Beef wrapped in pastry.",
+      category: "meat",
+      ingredients: ["beef", "mushroom", "pastry"],
+      steps: ["Sear beef", "Wrap", "Bake"]
+    },
+    {
+      id: 4,
+      title: "Greek Salad",
+      time: 15,
+      difficulty: "easy",
+      description: "Fresh healthy salad.",
+      category: "salad",
+      ingredients: ["tomato", "cucumber", "feta"],
+      steps: ["Chop", "Mix", "Serve"]
+    }
+  ];
 
-// ==========================
-// STATE MANAGEMENT
-// ==========================
-let currentFilter = "all";
-let currentSort = "none";
+  // ============================================
+  // STATE
+  // ============================================
+  let currentFilter = 'all';
+  let currentSort = 'none';
+  let searchQuery = '';
+  let favorites =
+    JSON.parse(localStorage.getItem('recipeFavorites')) || [];
+  let debounceTimer;
 
+  // ============================================
+  // DOM
+  // ============================================
+  const recipeContainer =
+    document.querySelector('#recipe-container');
 
-// ==========================
-// DOM REFERENCES
-// ==========================
-const recipeContainer = document.querySelector("#recipe-container");
-const filterButtons = document.querySelectorAll(".filter-btn");
-const sortButtons = document.querySelectorAll(".sort-btn");
+  const filterButtons =
+    document.querySelectorAll('.filter-btn');
 
+  const sortButtons =
+    document.querySelectorAll('.sort-btn');
 
-// ==========================
-// CREATE RECIPE CARD
-// ==========================
-const createRecipeCard = (recipe) => {
-  return `
-    <div class="recipe-card" data-id="${recipe.id}">
-      <h3>${recipe.title}</h3>
+  const searchInput =
+    document.querySelector('#search-input');
 
-      <div class="recipe-meta">
-        <span>⏱️ ${recipe.time} min</span>
-        <span class="difficulty ${recipe.difficulty}">
+  const clearSearchBtn =
+    document.querySelector('#clear-search');
+
+  const recipeCountDisplay =
+    document.querySelector('#recipe-count');
+
+  // ============================================
+  // FILTER FUNCTIONS
+  // ============================================
+  const filterByDifficulty = (recipes, level) =>
+    recipes.filter(r => r.difficulty === level);
+
+  const filterByTime = (recipes, maxTime) =>
+    recipes.filter(r => r.time <= maxTime);
+
+  const filterFavorites = recipes =>
+    recipes.filter(r => favorites.includes(r.id));
+
+  const filterBySearch = (recipes, query) => {
+    if (!query.trim()) return recipes;
+
+    const q = query.toLowerCase();
+
+    return recipes.filter(recipe => {
+      const titleMatch =
+        recipe.title.toLowerCase().includes(q);
+
+      const ingredientMatch =
+        recipe.ingredients.some(ing =>
+          ing.toLowerCase().includes(q)
+        );
+
+      const descMatch =
+        recipe.description.toLowerCase().includes(q);
+
+      return titleMatch || ingredientMatch || descMatch;
+    });
+  };
+
+  const applyFilter = (recipes, type) => {
+    switch (type) {
+      case 'easy':
+      case 'medium':
+      case 'hard':
+        return filterByDifficulty(recipes, type);
+
+      case 'quick':
+        return filterByTime(recipes, 30);
+
+      case 'favorites':
+        return filterFavorites(recipes);
+
+      default:
+        return recipes;
+    }
+  };
+
+  // ============================================
+  // SORT FUNCTIONS
+  // ============================================
+  const applySort = (recipes, type) => {
+    const sorted = [...recipes];
+
+    if (type === 'name') {
+      sorted.sort((a, b) =>
+        a.title.localeCompare(b.title)
+      );
+    }
+
+    if (type === 'time') {
+      sorted.sort((a, b) => a.time - b.time);
+    }
+
+    return sorted;
+  };
+
+  // ============================================
+  // RENDER
+  // ============================================
+  const createRecipeCard = recipe => {
+    const isFav = favorites.includes(recipe.id);
+    const heart = isFav ? '❤️' : '🤍';
+
+    return `
+      <div class="recipe-card">
+        
+        <button class="favorite-btn"
+          data-recipe-id="${recipe.id}">
+          ${heart}
+        </button>
+
+        <h3>${recipe.title}</h3>
+
+        <div class="recipe-meta">
+          ⏱️ ${recipe.time} min |
           ${recipe.difficulty}
-        </span>
+        </div>
+
+        <p>${recipe.description}</p>
+
+        <button class="toggle-btn">
+          View Steps
+        </button>
+
+        <ul class="steps hidden">
+          ${recipe.steps
+            .map(s => `<li>${s}</li>`)
+            .join('')}
+        </ul>
+
       </div>
+    `;
+  };
 
-      <p>${recipe.description}</p>
-    </div>
-  `;
-};
+  const renderRecipes = list => {
+    recipeContainer.innerHTML =
+      list.map(createRecipeCard).join('');
+  };
 
+  // ============================================
+  // UI HELPERS
+  // ============================================
+  const updateRecipeCounter = (showing, total) => {
+    if (recipeCountDisplay) {
+      recipeCountDisplay.textContent =
+        `Showing ${showing} of ${total} recipes`;
+    }
+  };
 
-// ==========================
-// RENDER RECIPES
-// ==========================
-const renderRecipes = (recipesArray) => {
-  const cardsHTML = recipesArray
-    .map(recipe => createRecipeCard(recipe))
-    .join("");
+  const updateDisplay = () => {
+    let list = recipes;
 
-  recipeContainer.innerHTML = cardsHTML;
-};
+    list = filterBySearch(list, searchQuery);
+    list = applyFilter(list, currentFilter);
+    list = applySort(list, currentSort);
 
+    updateRecipeCounter(list.length, recipes.length);
+    renderRecipes(list);
+  };
 
-// ==========================
-// FILTER FUNCTIONS (PURE)
-// ==========================
-
-// Filter by difficulty
-const filterByDifficulty = (recipes, difficulty) => {
-  return recipes.filter(r => r.difficulty === difficulty);
-};
-
-// Filter by time
-const filterByTime = (recipes, maxTime) => {
-  return recipes.filter(r => r.time <= maxTime);
-};
-
-// Apply selected filter
-const applyFilter = (recipes, filterType) => {
-  switch (filterType) {
-
-    case "easy":
-      return filterByDifficulty(recipes, "easy");
-
-    case "medium":
-      return filterByDifficulty(recipes, "medium");
-
-    case "hard":
-      return filterByDifficulty(recipes, "hard");
-
-    case "quick":
-      return filterByTime(recipes, 30);
-
-    case "all":
-    default:
-      return recipes;
-  }
-};
-
-
-// ==========================
-// SORT FUNCTIONS (PURE)
-// ==========================
-
-// Sort by name
-const sortByName = (recipes) => {
-  return [...recipes].sort((a, b) =>
-    a.title.localeCompare(b.title)
-  );
-};
-
-// Sort by time
-const sortByTime = (recipes) => {
-  return [...recipes].sort((a, b) =>
-    a.time - b.time
-  );
-};
-
-// Apply selected sort
-const applySort = (recipes, sortType) => {
-  switch (sortType) {
-
-    case "name":
-      return sortByName(recipes);
-
-    case "time":
-      return sortByTime(recipes);
-
-    case "none":
-    default:
-      return recipes;
-  }
-};
-
-
-// ==========================
-// UPDATE DISPLAY
-// ==========================
-const updateDisplay = () => {
-
-  let recipesToDisplay = recipes;
-
-  // Apply filter
-  recipesToDisplay =
-    applyFilter(recipesToDisplay, currentFilter);
-
-  // Apply sort
-  recipesToDisplay =
-    applySort(recipesToDisplay, currentSort);
-
-  // Render
-  renderRecipes(recipesToDisplay);
-
-  console.log(
-    `Displaying ${recipesToDisplay.length} recipes (Filter: ${currentFilter}, Sort: ${currentSort})`
-  );
-};
-
-
-// ==========================
-// UPDATE ACTIVE BUTTON UI
-// ==========================
-const updateActiveButtons = () => {
-
-  filterButtons.forEach(btn => {
-    btn.classList.toggle(
-      "active",
-      btn.dataset.filter === currentFilter
+  // ============================================
+  // FAVORITES
+  // ============================================
+  const saveFavorites = () => {
+    localStorage.setItem(
+      'recipeFavorites',
+      JSON.stringify(favorites)
     );
-  });
+  };
 
-  sortButtons.forEach(btn => {
-    btn.classList.toggle(
-      "active",
-      btn.dataset.sort === currentSort
+  const toggleFavorite = id => {
+    id = parseInt(id);
+
+    if (favorites.includes(id)) {
+      favorites = favorites.filter(f => f !== id);
+    } else {
+      favorites.push(id);
+    }
+
+    saveFavorites();
+    updateDisplay();
+  };
+
+  // ============================================
+  // EVENTS
+  // ============================================
+  const handleSearchInput = e => {
+    const query = e.target.value;
+
+    clearSearchBtn.style.display =
+      query ? 'block' : 'none';
+
+    clearTimeout(debounceTimer);
+
+    debounceTimer = setTimeout(() => {
+      searchQuery = query;
+      updateDisplay();
+    }, 300);
+  };
+
+  const handleClearSearch = () => {
+    searchInput.value = '';
+    searchQuery = '';
+    clearSearchBtn.style.display = 'none';
+    updateDisplay();
+  };
+
+  const handleFavoriteClick = e => {
+    if (!e.target.classList.contains('favorite-btn'))
+      return;
+
+    toggleFavorite(
+      e.target.dataset.recipeId
     );
-  });
+  };
 
-};
+  const handleToggleClick = e => {
+    if (!e.target.classList.contains('toggle-btn'))
+      return;
 
+    const steps =
+      e.target.nextElementSibling;
 
-// ==========================
-// EVENT HANDLERS
-// ==========================
-const handleFilterClick = (e) => {
+    steps.classList.toggle('hidden');
+  };
 
-  currentFilter = e.target.dataset.filter;
+  const handleFilterClick = e => {
+    currentFilter = e.target.dataset.filter;
+    updateDisplay();
+  };
 
-  updateActiveButtons();
-  updateDisplay();
-};
+  const handleSortClick = e => {
+    currentSort = e.target.dataset.sort;
+    updateDisplay();
+  };
 
-const handleSortClick = (e) => {
+  // ============================================
+  // INIT
+  // ============================================
+  const init = () => {
+    filterButtons.forEach(btn =>
+      btn.addEventListener('click', handleFilterClick)
+    );
 
-  currentSort = e.target.dataset.sort;
+    sortButtons.forEach(btn =>
+      btn.addEventListener('click', handleSortClick)
+    );
 
-  updateActiveButtons();
-  updateDisplay();
-};
+    recipeContainer.addEventListener(
+      'click',
+      handleFavoriteClick
+    );
 
+    recipeContainer.addEventListener(
+      'click',
+      handleToggleClick
+    );
 
-// ==========================
-// SETUP EVENT LISTENERS
-// ==========================
-const setupEventListeners = () => {
+    searchInput?.addEventListener(
+      'input',
+      handleSearchInput
+    );
 
-  filterButtons.forEach(btn =>
-    btn.addEventListener("click", handleFilterClick)
-  );
+    clearSearchBtn?.addEventListener(
+      'click',
+      handleClearSearch
+    );
 
-  sortButtons.forEach(btn =>
-    btn.addEventListener("click", handleSortClick)
-  );
+    updateDisplay();
 
-  console.log("Event listeners attached!");
-};
+    console.log('✅ RecipeJS Ready');
+  };
 
+  return { init };
 
-// ==========================
-// INITIALIZATION
-// ==========================
-setupEventListeners();
-updateDisplay();
+})();
+
+RecipeApp.init();

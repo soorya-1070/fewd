@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>RecipeJS - Your Functional Cooking Companion</title>
+
+  <!-- CSS -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ==========================
+       HEADER
+  =========================== -->
+  <header>
+    <h1>🍳 RecipeJS</h1>
+    <p>Your Functional Cooking Companion</p>
+  </header>
+
+
+  <!-- ==========================
+       MAIN CONTENT
+  =========================== -->
+  <main>
+
+    <!-- ==========================
+         CONTROLS SECTION
+    =========================== -->
+    <section class="controls">
+
+      <!-- FILTER GROUP -->
+      <div class="filter-group">
+        <h3>Filter by Difficulty:</h3>
+
+        <div class="button-group">
+          <button class="filter-btn active" data-filter="all">
+            Show All
+          </button>
+
+          <button class="filter-btn" data-filter="easy">
+            Easy
+          </button>
+
+          <button class="filter-btn" data-filter="medium">
+            Medium
+          </button>
+
+          <button class="filter-btn" data-filter="hard">
+            Hard
+          </button>
+
+          <button class="filter-btn" data-filter="quick">
+            Quick Recipes (&lt; 30 min)
+          </button>
+        </div>
+      </div>
+
+
+      <!-- SORT GROUP -->
+      <div class="sort-group">
+        <h3>Sort by:</h3>
+
+        <div class="button-group">
+          <button class="sort-btn" data-sort="name">
+            Name (A-Z)
+          </button>
+
+          <button class="sort-btn" data-sort="time">
+            Time (Fastest First)
+          </button>
+
+          <button class="sort-btn active" data-sort="none">
+            Default Order
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+
+    <!-- ==========================
+         RECIPE CONTAINER
+    =========================== -->
+    <div id="recipe-container">
+      <!-- Recipe cards rendered by JavaScript -->
+    </div>
+
+  </main>
+
+
+  <!-- ==========================
+       JAVASCRIPT
+  =========================== -->
+  <script src="app.js"></script>
+
+</body>
+</html>
